@@ -1,0 +1,22 @@
+# Cargo.toml
+[workspace]
+resolver = "3"
+members = [
+    "crates/urn-prim",
+    "crates/urn-ops",
+    "crates/urn-ir",
+    "crates/urn-cpu",
+    "crates/urn",
+    "crates/urn-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[profile.release]
+opt-level = "s"     # Switch to 3 if raw CPU throughput matters more than binary size
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

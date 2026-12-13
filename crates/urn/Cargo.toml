@@ -1,0 +1,20 @@
+# crates/urn/Cargo.toml
+[package]
+name = "urn"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+# "rlib" for Rust consumers; "staticlib" emits liburn.a for Unikraft / C FFI
+crate-type = ["rlib", "staticlib"]
+
+[features]
+default = ["std", "rayon"]
+std = ["urn-ops/std", "urn-cpu/std", "safetensors/std"]
+rayon = ["urn-cpu/rayon"]
+critical-section = ["urn-cpu/critical-section"]
+
+[dependencies]
+urn-ops = { path = "../urn-ops", default-features = false }
+urn-cpu = { path = "../urn-cpu", default-features = false, features = ["simd"] }
+safetensors = { version = "0.8.0", default-features = false }

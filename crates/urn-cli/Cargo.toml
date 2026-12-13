@@ -1,0 +1,12 @@
+# crates/urn-cli/Cargo.toml
+[package]
+name = "urn-cli"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "urn"
+path = "src/main.rs"
+
+[dependencies]
+urn = { path = "../urn" }
