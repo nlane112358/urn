@@ -2,11 +2,11 @@
 
 > The contract between tensor APIs and the backends that execute them (derived from `burn-backend` `0.22.1`)
 
-Application code does not normally use this crate directly: in this workspace, `urn` wraps
-[`urn-cpu`](../urn-cpu/README.md)'s `Flex` backend behind its own `urn::Tensor` API. `urn-ops` is
-for code below that boundary: backend implementations such as `urn-cpu` and backend extensions.
-Higher-level upstream Burn crates (such as `burn`, autodiff, and fusion decorators) are not part
-of this workspace.
+Application code does not normally use this crate directly: `urn-ops` is for code below the
+tensor API boundary, such as backend implementations like [`urn-cpu`](../urn-cpu/README.md) and
+backend extensions. (`urn` itself uses its own zero-dependency tensor kernels and does not depend
+on `urn-ops`.) Higher-level upstream Burn crates (such as `burn`, autodiff, and fusion decorators)
+are not part of this workspace.
 
 It defines:
 

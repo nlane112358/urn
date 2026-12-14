@@ -1,7 +1,7 @@
 // crates/urn/src/nn.rs
 use alloc::vec::Vec;
-use safetensors::SafeTensors;
 
+use crate::safetensors::SafeTensors;
 use crate::{io, Error, Tensor};
 
 pub struct Linear {

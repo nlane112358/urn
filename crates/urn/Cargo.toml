@@ -9,12 +9,5 @@ edition.workspace = true
 crate-type = ["rlib", "staticlib"]
 
 [features]
-default = ["std", "rayon"]
-std = ["urn-ops/std", "urn-cpu/std", "safetensors/std"]
-rayon = ["urn-cpu/rayon"]
-critical-section = ["urn-cpu/critical-section"]
-
-[dependencies]
-urn-ops = { path = "../urn-ops", default-features = false }
-urn-cpu = { path = "../urn-cpu", default-features = false, features = ["simd"] }
-safetensors = { version = "0.8.0", default-features = false }
+default = ["std"]
+std = []

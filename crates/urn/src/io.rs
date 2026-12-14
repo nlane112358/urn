@@ -1,13 +1,13 @@
 // crates/urn/src/io.rs
 use alloc::vec::Vec;
-use safetensors::{Dtype, SafeTensors};
 
+use crate::safetensors::{Dtype, SafeTensors};
 use crate::{Error, Tensor};
 
 pub fn load_f32(st: &SafeTensors<'_>, name: &str) -> Result<Tensor, Error> {
     let view = st.tensor(name)?;
-    if view.dtype() != Dtype::F32 {
-        return Err(Error::UnsupportedDtype(view.dtype()));
+    if *view.dtype() != Dtype::F32 {
+        return Err(Error::UnsupportedDtype(view.dtype().clone()));
     }
     let values: Vec<f32> = view
         .data()

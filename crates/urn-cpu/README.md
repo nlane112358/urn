@@ -70,8 +70,7 @@ Default: `std`, `simd`, `rayon`.
 | `tracing`           | No      | Propagate `tracing` instrumentation                                 |
 | `critical-section`  | No      | Support for no_std targets without atomic CAS                       |
 
-Enable opt-in features directly on `urn-cpu` in your `Cargo.toml` (the top-level `urn` crate
-already enables `simd` and optionally forwards `std`, `rayon`, and `critical-section`):
+Enable opt-in features directly on `urn-cpu` in your `Cargo.toml`:
 
 ```toml
 urn-cpu = { path = "crates/urn-cpu", features = ["apple-amx"] }
