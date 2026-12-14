@@ -3,11 +3,7 @@ use core::any::Any;
 
 #[cfg(not(feature = "std"))]
 use alloc::vec::Vec;
-#[cfg(not(feature = "std"))]
 use hashbrown::HashMap;
-
-#[cfg(feature = "std")]
-use std::collections::HashMap;
 
 /// Contains tensor of arbitrary dimension.
 #[derive(Debug)]

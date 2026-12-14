@@ -54,6 +54,6 @@ impl Tensor {
 
     pub fn to_vec_f32(&self) -> Result<Vec<f32>, Error> {
         let td = read_sync(Flex::float_into_data(self.inner.clone()))?;
-        td.to_vec::<f32>().map_err(|_| Error::DataConversion)
+        td.try_to_vec::<f32>().map_err(|_| Error::DataConversion)
     }
 }

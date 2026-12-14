@@ -1,10 +1,6 @@
-# Burn Standard Library
+# urn-prim
 
-> Core types and utilities shared across the [Burn](https://github.com/tracel-ai/burn) crates
-
-[![Current Crates.io Version](https://img.shields.io/crates/v/burn-std.svg)](https://crates.io/crates/burn-std)
-[![Documentation](https://docs.rs/burn-std/badge.svg)](https://docs.rs/burn-std)
-[![license](https://shields.io/badge/license-MIT%2FApache--2.0-blue)](https://github.com/tracel-ai/burn/blob/main/LICENSE-MIT)
+> Core types and utilities shared across the [urn](../../README.md) workspace (derived from `burn-std` `0.22.1`)
 
 - `Shape`, slicing (`s!`) and indexing helpers.
 - `DType`, the element traits and conversions, and `TensorData`, the backend-independent
@@ -15,8 +11,10 @@
 - `config`: runtime configuration read from `burn.toml`.
 - `network`: file downloads with a progress bar (`network` feature).
 
-Applications use these through `burn::tensor`. This crate supports both `std` and `no_std`
-environments and must compile with `cargo build --no-default-features` as well.
+In this workspace, [`urn-ops`](../urn-ops/README.md) re-exports the core types needed by backend
+implementations such as [`urn-cpu`](../urn-cpu/README.md); there is no `burn` umbrella crate. This
+crate supports both `std` and `no_std` (with `alloc`) environments and must compile with
+`cargo check -p urn-prim --no-default-features` as well.
 
 ## Feature Flags
 
@@ -24,9 +22,9 @@ environments and must compile with `cargo build --no-default-features` as well.
 - `network`: file downloads.
 - `tracing`: instrument operations with the `tracing` crate.
 
-<!-- burn-crate-footer -->
-
 ---
 
-Part of the [Burn](https://github.com/tracel-ai/burn) deep learning framework. See the
-[Burn Book](https://burn.dev/books/burn/) and the [API documentation](https://docs.rs/burn).
+Part of the [urn](../../README.md) workspace. Derived from `burn-std` `0.22.1` in
+[tracel-ai/burn](https://github.com/tracel-ai/burn) (`MIT OR Apache-2.0`); see
+[LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE), and
+[THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md).

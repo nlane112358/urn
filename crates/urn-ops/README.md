@@ -1,40 +1,39 @@
-# Burn Backend
+# urn-ops
 
-> The contract between [Burn](https://github.com/tracel-ai/burn)'s tensor API and the backends that execute it
+> The contract between tensor APIs and the backends that execute them (derived from `burn-backend` `0.22.1`)
 
-[![Current Crates.io Version](https://img.shields.io/crates/v/burn-backend.svg)](https://crates.io/crates/burn-backend)
-[![Documentation](https://docs.rs/burn-backend/badge.svg)](https://docs.rs/burn-backend)
-[![license](https://shields.io/badge/license-MIT%2FApache--2.0-blue)](https://github.com/tracel-ai/burn/blob/main/LICENSE-MIT)
-
-Application code does not use this crate directly: it works with `burn::tensor::Tensor` and
-`Device`, and Burn dispatches each operation to a backend at runtime. This crate is for code below
-that boundary: backend implementations, backend decorators such as autodiff and fusion, and
-backend extensions.
+Application code does not normally use this crate directly: in this workspace, `urn` wraps
+[`urn-cpu`](../urn-cpu/README.md)'s `Flex` backend behind its own `urn::Tensor` API. `urn-ops` is
+for code below that boundary: backend implementations such as `urn-cpu` and backend extensions.
+Higher-level upstream Burn crates (such as `burn`, autodiff, and fusion decorators) are not part
+of this workspace.
 
 It defines:
 
 - `BackendTypes`, which names a backend's tensor primitives and device type.
 - `Backend` and the operation traits in `ops`, every tensor operation a backend implements.
-  `AutodiffBackend` adds gradient support.
+  `AutodiffBackend` adds gradient support (no autodiff backend crate is included in this workspace).
 - `DeviceOps`, a backend device and its default dtypes.
-- `TensorData`, `DType`, `Shape` and the element traits, which describe tensor data
-  independently of any backend.
+- `TensorData`, `DType`, `Shape` and the element traits (re-exported from
+  [`urn-prim`](../urn-prim/README.md)), which describe tensor data independently of any backend.
 
 Operations report device failures as `ExecutionError` instead of panicking.
 
 ## Feature Flags
 
 - `std` (default): standard library support. Without it the crate is `no_std` with `alloc`.
-- `cubecl`: conversions between Burn and [CubeCL](https://github.com/tracel-ai/cubecl) types.
-- `cubecl-device` and `cubecl-<runtime>`: implement `DeviceOps` for `cubecl::Device`.
+- `serde`: enables `serde` support for `enumset`.
+- `cubecl`: optional conversions between `urn-ops` and [CubeCL](https://github.com/tracel-ai/cubecl) types.
+- `cubecl-device` and `cubecl-<runtime>` (`cubecl-cpu`, `cubecl-cuda`, `cubecl-hip`, `cubecl-metal`,
+  `cubecl-vulkan`, `cubecl-webgpu`, `cubecl-wgpu`): implement `DeviceOps` for `cubecl::Device`.
 - `tracing`: instrument operations with the `tracing` crate.
 
-See the [contributor book](https://burn.dev/books/contributor/project-architecture/backend.html)
-for how backends fit into Burn's architecture.
-
-<!-- burn-crate-footer -->
+No `burn-cubecl` or GPU backend crates are included in this workspace; the `cubecl*` features are
+disabled by default.
 
 ---
 
-Part of the [Burn](https://github.com/tracel-ai/burn) deep learning framework. See the
-[Burn Book](https://burn.dev/books/burn/) and the [API documentation](https://docs.rs/burn).
+Part of the [urn](../../README.md) workspace. Derived from `burn-backend` `0.22.1` in
+[tracel-ai/burn](https://github.com/tracel-ai/burn) (`MIT OR Apache-2.0`); see
+[LICENSE-MIT](../urn-prim/LICENSE-MIT), [LICENSE-APACHE](../urn-prim/LICENSE-APACHE), and
+[THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md).

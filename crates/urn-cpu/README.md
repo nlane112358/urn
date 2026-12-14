@@ -1,20 +1,17 @@
-# burn-flex
+# urn-cpu
 
-[![Current Crates.io Version](https://img.shields.io/crates/v/burn-flex.svg)](https://crates.io/crates/burn-flex)
-[![Documentation](https://docs.rs/burn-flex/badge.svg)](https://docs.rs/burn-flex)
-[![license](https://shields.io/badge/license-MIT%2FApache--2.0-blue)](https://github.com/tracel-ai/burn/blob/main/LICENSE-MIT)
+A fast, memory-efficient CPU backend for the [urn](../../README.md) workspace (derived from
+`burn-flex` `0.22.1`) with multi-threading, SIMD, and optimized matrix multiplication. Runs on
+`std`, `no_std`, and WebAssembly. Supports `f16`/`bf16`, zero-copy data loading, and is
+thread-safe by design.
 
-A fast, memory-efficient CPU backend for Burn with multi-threading, SIMD, and optimized matrix
-multiplication. Runs on std, no_std, and WebAssembly. Supports f16/bf16, zero-copy data loading, and
-is thread-safe by design.
+> **[Historical comparison with burn-ndarray](COMPARISON.md)**: Upstream `burn-flex` architecture,
+> feature coverage, and operation-by-operation analysis (`burn-ndarray` is not part of this
+> workspace).
 
-> **[Detailed comparison with burn-ndarray](https://github.com/tracel-ai/burn/blob/main/crates/burn-flex/COMPARISON.md)**: Full architecture, feature coverage,
-> operation-by-operation analysis, and migration path.
-
-burn-flex is independent of [burn-cpu](https://github.com/tracel-ai/burn/tree/main/crates/burn-cpu), Burn's other CPU backend. burn-cpu JIT-compiles
-CubeCL kernels through LLVM, with fusion and autotuning, while burn-flex executes eagerly with its own
-pure-Rust kernels and requires no native libraries. See the
-[burn-cpu README](https://github.com/tracel-ai/burn/blob/main/crates/burn-cpu/README.md#burn-cpu-vs-burn-flex) for a side-by-side comparison.
+Unlike upstream Burn's separate `burn-cpu` backend (which JIT-compiles CubeCL kernels through
+LLVM and is not part of this workspace), `urn-cpu` executes eagerly with its own pure-Rust kernels
+and requires no native libraries.
 
 ### Features
 
@@ -44,7 +41,8 @@ pure-Rust kernels and requires no native libraries. See the
   support. Strided batched matmul passes layout strides directly to gemm, so transposed views (e.g.
   `q.matmul(k.swap_dims(-2,-1))`) run at contiguous speed with no copy.
 - **FFT**: Forward (rfft) and inverse (irfft) real FFT via Cooley-Tukey with complex packing,
-  compile-time twiddle tables, SIMD butterflies, and unrolled small kernels. Works in `no_std`.
+  compile-time twiddle tables, SIMD butterflies, and unrolled small kernels (gated by the `fft`
+  feature). Works in `no_std`.
 - **Parallel Execution**: Optional rayon for large tensors
 - **Quantization**: Full quantize/dequantize support with per-tensor and per-block symmetric
   schemes. All ~40 quantized ops (arithmetic, trig, reductions, sorting, etc.) work out of the box.
@@ -53,8 +51,9 @@ pure-Rust kernels and requires no native libraries. See the
   requantize so the blocks follow the move. Stores scales separately for direct `scale * x_q`
   dequantization instead of reparsing packed bytes.
 - **Dtype Support**: f32, f64, f16 (native), bf16 (via f32 conversion), i8-i64, u8-u64
-- **Built on Burn**: Leverages Burn's native infrastructure (`Bytes`, `Shape`, `TensorData`,
-  `Element` trait) from burn-backend and burn-std
+- **Built on urn-ops / urn-prim / urn-ir**: Uses `Bytes`, `Shape`, `TensorData`, and the `Element`
+  trait from [`urn-ops`](../urn-ops/README.md) and [`urn-prim`](../urn-prim/README.md), and
+  implements `BackendIr` from [`urn-ir`](../urn-ir/README.md)
 
 ### Feature Flags
 
@@ -65,40 +64,35 @@ Default: `std`, `simd`, `rayon`.
 | `std`               | Yes     | Standard library support                                            |
 | `simd`              | Yes     | Portable SIMD via macerator; also enables `gemm/wasm-simd128-enable`|
 | `rayon`             | Yes     | Parallel execution for large tensors (forwards `gemm/rayon`)        |
+| `fft`               | No      | Enable `rfft`/`irfft` FFT operations                                |
 | `x86-v4`            | No      | AVX-512 kernels in gemm for x86_64 (Sapphire Rapids, Zen 4/5)       |
 | `apple-amx`         | No      | Apple Silicon AMX matrix coprocessor in gemm (experimental)         |
 | `tracing`           | No      | Propagate `tracing` instrumentation                                 |
 | `critical-section`  | No      | Support for no_std targets without atomic CAS                       |
 
-Enable opt-in paths by passing them to Cargo, either directly on `burn-flex` or through the
-top-level `burn` crate:
+Enable opt-in features directly on `urn-cpu` in your `Cargo.toml` (the top-level `urn` crate
+already enables `simd` and optionally forwards `std`, `rayon`, and `critical-section`):
 
 ```toml
-# Direct
-burn-flex = { version = "0.22", features = ["apple-amx"] }
-
-# Via burn
-burn = { version = "0.22", features = ["flex", "apple-amx"] }
+urn-cpu = { path = "crates/urn-cpu", features = ["apple-amx"] }
 ```
 
-See [ARCHITECTURE.md#feature-flags](https://github.com/tracel-ai/burn/blob/main/crates/burn-flex/ARCHITECTURE.md#feature-flags) for per-case benchmark impact.
+See [ARCHITECTURE.md#feature-flags](ARCHITECTURE.md#feature-flags) for per-case benchmark impact.
 
-### Why replace burn-ndarray?
+### Background (upstream `burn-flex` vs `burn-ndarray`)
 
-burn-ndarray depends on the [ndarray](https://crates.io/crates/ndarray) crate, which has been slow
-to accept contributions and evolve.
+`urn-cpu` is derived from `burn-flex`, which was built in upstream Burn as a from-scratch
+replacement for `burn-ndarray` (neither `burn-ndarray` nor the `burn-backend-tests` suite are part
+of this workspace).
 
-burn-flex was built as a from-scratch replacement that addresses the gaps while maintaining full
-compatibility with Burn's backend test suite.
-
-### Performance vs burn-ndarray (Apple M3 Max)
+### Historical Performance vs burn-ndarray (upstream `burn-flex`, Apple M3 Max)
 
 #### Compute Performance
 
-burn-ndarray now uses macerator SIMD for f32 elementwise ops
-([tracel-ai/burn#2851](https://github.com/tracel-ai/burn/pull/2851)), so contiguous f32 binary/unary
-ops are at parity. Flex advantages come from gemm, integer ops (i32 vs i64), structural zero-copy,
-and fused kernels.
+These figures are from upstream `burn-flex` `0.22.1` benchmarks against `burn-ndarray` (which uses
+macerator SIMD for f32 elementwise ops via [tracel-ai/burn#2851](https://github.com/tracel-ai/burn/pull/2851),
+so contiguous f32 binary/unary ops are at parity). Advantages come from gemm, integer ops (i32 vs
+i64), structural zero-copy, and fused kernels.
 
 | Category          | Speedup      | Highlights                              |
 | ----------------- | ------------ | --------------------------------------- |
@@ -143,13 +137,14 @@ and separated storage layouts.
 > operations. The quantized speedups reflect the difference between simulated and native execution,
 > not equivalent algorithms running at different speeds.
 
-See [BENCHMARKS.md](https://github.com/tracel-ai/burn/blob/main/crates/burn-flex/BENCHMARKS.md) for the full breakdown.
+See [BENCHMARKS.md](BENCHMARKS.md) for the full upstream breakdown.
 
-### Performance vs candle-core (Apple M3 Max, pure-Rust, no BLAS)
+### Historical Performance vs candle-core (upstream `burn-flex`, Apple M3 Max, pure-Rust, no BLAS)
 
-Per-op comparison against [candle-core](https://github.com/huggingface/candle), pure-Rust on both
-sides. Across 11 bench files covering every flex op that intersects with candle's CPU API, flex is
-as fast or faster on every operation category.
+Per-op comparison from upstream `burn-flex` `0.22.1` against
+[candle-core](https://github.com/huggingface/candle), pure-Rust on both sides. Across 11 bench
+files covering every flex op that intersects with candle's CPU API, flex is as fast or faster on
+every operation category.
 
 | Category                            | Representative ratio | Notes                            |
 | ----------------------------------- | -------------------- | -------------------------------- |
@@ -167,6 +162,12 @@ as fast or faster on every operation category.
 
 ### Status
 
+In this workspace, `urn-cpu` is built and tested via `cargo test --workspace` and checked for
+`no_std` compilation via `cargo check -p urn --no-default-features`.
+
+The remaining verification items below are from upstream `burn-flex` `0.22.1` (`burn-backend-tests`,
+`burn-no-std-tests`, and `burn-onnx` are not part of this workspace):
+
 - All `burn-backend-tests` pass across all feature flag combinations:
   - `no-default-features` (no_std, no SIMD, no rayon)
   - `no-default-features + simd` (no_std with SIMD)
@@ -179,9 +180,9 @@ as fast or faster on every operation category.
   - `thumbv6m-none-eabi` (ARM Cortex-M0+, no atomic pointers)
   - `thumbv7m-none-eabi` (ARM Cortex-M3)
   - `wasm32-unknown-unknown`
-- Passes [Miri](https://github.com/rust-lang/miri) (undefined behavior detector) on all burn-flex
-  code (quantization tests skipped due to upstream UB in burn-std). Validates memory safety of
-  unsafe pointer arithmetic, bytemuck casts, and Send/Sync implementations.
+- Passes [Miri](https://github.com/rust-lang/miri) (undefined behavior detector) on all `burn-flex`
+  code (quantization tests skipped due to upstream UB in `burn-std`, now `urn-prim`). Validates
+  memory safety of unsafe pointer arithmetic, bytemuck casts, and Send/Sync implementations.
 - Tested for edge-case robustness: integer overflow at type boundaries, large-float rounding,
   invalid pooling parameters, zero-sized dimensions. Safe for embedded devices.
 - All ONNX model checks in `burn-onnx` pass
@@ -192,15 +193,18 @@ as fast or faster on every operation category.
 
 ### Documentation
 
-- [COMPARISON.md](https://github.com/tracel-ai/burn/blob/main/crates/burn-flex/COMPARISON.md) - Comprehensive comparison with burn-ndarray
-- [ARCHITECTURE.md](https://github.com/tracel-ai/burn/blob/main/crates/burn-flex/ARCHITECTURE.md) - Design decisions, memory strategy, and implementation
-  patterns
-- [BENCHMARKS.md](https://github.com/tracel-ai/burn/blob/main/crates/burn-flex/BENCHMARKS.md) - Full benchmark results (Flex vs NdArray)
-- [ACKNOWLEDGMENTS.md](https://github.com/tracel-ai/burn/blob/main/crates/burn-flex/ACKNOWLEDGMENTS.md) - Projects that influenced burn-flex
+The documents below are preserved from upstream `burn-flex` `0.22.1` and still use the original
+Burn crate names:
 
-<!-- burn-crate-footer -->
+- [COMPARISON.md](COMPARISON.md) - Comprehensive comparison with `burn-ndarray`
+- [ARCHITECTURE.md](ARCHITECTURE.md) - Design decisions, memory strategy, and implementation
+  patterns
+- [BENCHMARKS.md](BENCHMARKS.md) - Full benchmark results (`burn-flex` vs `burn-ndarray`)
+- [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) - Projects that influenced `burn-flex`
 
 ---
 
-Part of the [Burn](https://github.com/tracel-ai/burn) deep learning framework. See the
-[Burn Book](https://burn.dev/books/burn/) and the [API documentation](https://docs.rs/burn).
+Part of the [urn](../../README.md) workspace. Derived from `burn-flex` `0.22.1` in
+[tracel-ai/burn](https://github.com/tracel-ai/burn) (`MIT OR Apache-2.0`); see
+[LICENSE-MIT](../urn-prim/LICENSE-MIT), [LICENSE-APACHE](../urn-prim/LICENSE-APACHE), and
+[THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md).
